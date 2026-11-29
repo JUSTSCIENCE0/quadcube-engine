@@ -40,11 +40,12 @@ namespace QCE {
 
     struct MaterialParams {
         std::optional<bool> load_from_file = std::nullopt;
+        std::optional<std::string> id      = std::nullopt;
 
         /// base
-        std::optional<color_rgba> albedo_color = WHITE;
-        std::optional<float3d>    fresnel = float3d{ 0.01f, 0.01f, 0.01f };
-        std::optional<float>      shininess = 0.75f;
+        std::optional<color_rgba> albedo_color = std::nullopt;
+        std::optional<float3d>    fresnel      = std::nullopt;
+        std::optional<float>      shininess    = std::nullopt;
 
         /// textures
         std::optional<std::string> albedo_texture    = std::nullopt;

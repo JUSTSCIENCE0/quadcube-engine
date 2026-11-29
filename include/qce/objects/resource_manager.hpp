@@ -72,6 +72,7 @@ namespace QCE {
         ErrorCode AddMesh(const std::string& mesh_name);
 
         ErrorCode AddMaterial(const std::string& material_name);
+        ErrorCode AddMaterial(const MaterialParams& material_params);
 
         template <Resource ResourceT>
         ErrorCode Add(ResourceT resource) {

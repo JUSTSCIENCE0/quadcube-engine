@@ -208,7 +208,7 @@ int main(int argc, char* argv[]) {
         return convert_file<QCE::Mesh>(
             cli_config.input_file, cli_config.output_file, conversion);
     case Format::material:
-        return convert_file<QCE::Material>(
+        return convert_file<QCE::MaterialParams>(
             cli_config.input_file, cli_config.output_file, conversion);
     case Format::camera_system_config:
         return convert_file<QCE::CameraConfig>(

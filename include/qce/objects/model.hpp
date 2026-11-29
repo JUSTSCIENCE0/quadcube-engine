@@ -16,8 +16,8 @@ namespace QCE {
     };
 
     struct ModelResources {
-        std::vector<Mesh>      meshes{};
-        std::vector<Texture2D> textures{};
-        std::vector<Material>  materials{};
+        std::vector<Mesh>           meshes{};
+        std::vector<Texture2D>      textures{};
+        std::vector<MaterialParams> materials{};
     };
 }

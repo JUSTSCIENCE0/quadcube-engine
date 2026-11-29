@@ -283,18 +283,16 @@ namespace QCE {
         return exponent / max_exponent;
     }
 
-    static inline Material load_material(const fastgltf::Material& source, std::string id) {
-        Material material{};
+    static inline MaterialParams load_material(const fastgltf::Material& source, std::string id) {
+        MaterialParams material{};
         material.id = std::move(id);
-        material.albedo_color.r() =
-            static_cast<float>(source.pbrData.baseColorFactor[0]);
-        material.albedo_color.g() =
-            static_cast<float>(source.pbrData.baseColorFactor[1]);
-        material.albedo_color.b() =
-            static_cast<float>(source.pbrData.baseColorFactor[2]);
-        material.albedo_color.a() =
-            static_cast<float>(source.pbrData.baseColorFactor[3]);
-        material.fresnel = convert_fresnel(source, material.albedo_color);
+        material.albedo_color = color_rgba{
+            static_cast<float>(source.pbrData.baseColorFactor[0]),
+            static_cast<float>(source.pbrData.baseColorFactor[1]),
+            static_cast<float>(source.pbrData.baseColorFactor[2]),
+            static_cast<float>(source.pbrData.baseColorFactor[3])
+        };
+        material.fresnel = convert_fresnel(source, material.albedo_color.value());
         material.shininess = convert_shininess(source);
         return material;
     }
@@ -302,7 +300,7 @@ namespace QCE {
     static inline ErrorCode load_albedo_texture(
             const fastgltf::Asset& asset,
             const fastgltf::Material& source_material,
-            Material& material,
+            MaterialParams& material,
             const std::filesystem::path& path,
             std::set<std::string>& texture_ids,
             std::vector<std::optional<std::size_t>>& imported_texture_indices,
@@ -339,7 +337,7 @@ namespace QCE {
             textures.push_back(std::move(texture));
         }
 
-        material.albedo_texture = imported_texture_indices[texture_index].value();
+        material.albedo_texture = textures[imported_texture_indices[texture_index].value()].id;
         return ErrorCode::SUCCESS;
     }
 
@@ -410,7 +408,9 @@ namespace QCE {
                 if (primitive.materialIndex.has_value()) {
                     if (primitive.materialIndex.value() >= resources.materials.size())
                         REPORT_GLTF_ERROR(path, "Primitive references an invalid material.");
-                    material_id = resources.materials[primitive.materialIndex.value()].id;
+
+                    assert(resources.materials[primitive.materialIndex.value()].id.has_value());
+                    material_id = resources.materials[primitive.materialIndex.value()].id.value();
                 }
                 model_descriptions.push_back({
                     loaded_mesh.id,

@@ -65,14 +65,16 @@ namespace QCE {
         const auto& materials = reader.GetMaterials();
         resources.materials.reserve(materials.size());
         for (const auto& material : materials) {
-            Material loaded_material{};
+            MaterialParams loaded_material{};
             loaded_material.id = material.name;
-            loaded_material.albedo_color.r() = material.diffuse[0];
-            loaded_material.albedo_color.g() = material.diffuse[1];
-            loaded_material.albedo_color.b() = material.diffuse[2];
-            loaded_material.albedo_color.a() = (material.dissolve >= 0.0f && material.dissolve <= 1.0f)
-                ? material.dissolve
-                : 1.0f;
+            loaded_material.albedo_color = color_rgba{
+                material.diffuse[0],
+                material.diffuse[1],
+                material.diffuse[2],
+                (material.dissolve >= 0.0f && material.dissolve <= 1.0f)
+                    ? material.dissolve
+                    : 1.0f
+            };
             loaded_material.shininess = material.shininess;
             resources.materials.push_back(std::move(loaded_material));
         }

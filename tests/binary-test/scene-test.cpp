@@ -257,32 +257,32 @@ TEST(SceneDescriptionJsonTest, MaterialFileFlagAllowsInlineParametersToBeOmitted
 }
 
 TEST(MaterialSerializationTest, SerializesMaterialResource) {
-    Material source{};
+    MaterialParams source{};
     source.id = "material";
     source.albedo_color = { 0.2f, 0.4f, 0.6f, 1.0f };
     source.fresnel = { 0.1f, 0.2f, 0.3f };
     source.shininess = 0.85f;
-    source.albedo_texture = 1;
-    source.normal_texture = 2;
-    source.metallic_texture = 3;
-    source.roughness_texture = 4;
-    source.occlusion_texture = 5;
-    source.emissive_texture = 6;
+    source.albedo_texture = "albedo";
+    source.normal_texture = "normal";
+    source.metallic_texture = "metallic";
+    source.roughness_texture = "roughness";
+    source.occlusion_texture = "occlusion";
+    source.emissive_texture = "emissive";
 
     Buffer buffer;
     const auto written_bytes = bitsery::quickSerialization(OutputAdapter{ buffer }, source);
     ASSERT_GT(written_bytes, 0);
 
-    Material deserialized{};
+    MaterialParams deserialized{};
     const auto state = bitsery::quickDeserialization<InputAdapter>(
         { buffer.begin(), written_bytes }, deserialized);
     ASSERT_EQ(state.first, bitsery::ReaderError::NoError);
     ASSERT_TRUE(state.second);
 
     EXPECT_EQ(deserialized.id, source.id);
-    test::check_color_rgba(source.albedo_color, deserialized.albedo_color);
-    test::check_float3d(source.fresnel, deserialized.fresnel, 0.000001f);
-    EXPECT_FLOAT_EQ(deserialized.shininess, source.shininess);
+    test::check_color_rgba(source.albedo_color.value(), deserialized.albedo_color.value());
+    test::check_float3d(source.fresnel.value(), deserialized.fresnel.value(), 0.000001f);
+    EXPECT_FLOAT_EQ(deserialized.shininess.value(), source.shininess.value());
     EXPECT_EQ(deserialized.albedo_texture, source.albedo_texture);
     EXPECT_EQ(deserialized.normal_texture, source.normal_texture);
     EXPECT_EQ(deserialized.metallic_texture, source.metallic_texture);

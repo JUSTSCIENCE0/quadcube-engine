@@ -70,7 +70,7 @@ TEST_F(GltfLoaderTest, ImportsExternalBaseColorTextureAndAssignsItToMaterial) {
     ASSERT_EQ(resources.materials.size(), 1u);
     ASSERT_EQ(resources.textures.size(), 1u);
     ASSERT_TRUE(resources.materials[0].albedo_texture.has_value());
-    EXPECT_EQ(resources.materials[0].albedo_texture.value(), 0u);
+    EXPECT_EQ(resources.materials[0].albedo_texture.value(), resources.textures[0].id);
     EXPECT_EQ(resources.textures[0].base_width, 1u);
     EXPECT_EQ(resources.textures[0].base_height, 1u);
 }

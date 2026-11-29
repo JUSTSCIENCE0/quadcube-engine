@@ -118,12 +118,37 @@ namespace QCE {
 
         const auto file_name = m_materials_directory / (material_name + "." + MATERIAL_CONTAINER);
 
-        QCE::Material material{};
-        QCE_CRITICAL(read_from_file(file_name, material));
+        QCE::MaterialParams material_params{};
+        QCE_CRITICAL(read_from_file(file_name, material_params));
 
-        if (material.id != material_name)
+        if (material_params.id.has_value() && material_params.id.value() != material_name)
             return ErrorCode::E_RM_WRONG_RESOURCE_NAME;
+        else
+            material_params.id = material_name;
 
+        return AddMaterial(material_params);
+    }
+
+    ErrorCode ResourceManager::AddMaterial(const MaterialParams& material_params) {
+        if (!material_params.id.has_value() ||
+            !material_params.albedo_color.has_value() ||
+            !material_params.fresnel.has_value() ||
+            !material_params.shininess.has_value())
+            return ErrorCode::E_RM_MATERIAL_INVALID_PARAMS;
+
+        QCE::Material material{};
+        material.id = material_params.id.value();
+        material.albedo_color = material_params.albedo_color.value();
+        material.fresnel = material_params.fresnel.value();
+        material.shininess = material_params.shininess.value();
+        if (material_params.albedo_texture.has_value()) {
+            const auto texture_index =
+                GetIndex<QCE::Texture2D>(material_params.albedo_texture.value());
+            if (INVALID_RESOURCE_INDEX == texture_index)
+                return ErrorCode::E_RM_RESOURCE_NOT_FOUND; // FIXME: resource order in the scene description currently matters
+            material.albedo_texture = texture_index;
+        }
+        // TODO: add other textures
         return Add(std::move(material));
     }
 
@@ -149,28 +174,12 @@ namespace QCE {
                     return AddTexture(resource.name);
                 }
                 else if constexpr (std::is_same_v<T, MaterialParams>) {
-                    if (params.load_from_file.value_or(false))
+                    MaterialParams material_params = params;
+                    if (material_params.load_from_file.value_or(false))
                         return AddMaterial(resource.name);
 
-                    if (!params.albedo_color.has_value() ||
-                        !params.fresnel.has_value() ||
-                        !params.shininess.has_value())
-                        return ErrorCode::E_RM_MATERIAL_INVALID_PARAMS;
-
-                    QCE::Material material{};
-                    material.id = resource.name;
-                    material.albedo_color = params.albedo_color.value();
-                    material.fresnel = params.fresnel.value();
-                    material.shininess = params.shininess.value();
-                    if (params.albedo_texture.has_value()) {
-                        const auto texture_index =
-                            GetIndex<QCE::Texture2D>(params.albedo_texture.value());
-                        if (INVALID_RESOURCE_INDEX == texture_index)
-                            return ErrorCode::E_RM_RESOURCE_NOT_FOUND; // FIXME: resource order in the scene description currently matters
-                        material.albedo_texture = texture_index;
-                    }
-                    // TODO: add other textures
-                    return Add(std::move(material));
+                    material_params.id = resource.name;
+                    return AddMaterial(material_params);
                 }
                 else if constexpr (std::is_same_v<T, AnimationParams>) {
                     return AddAnimation(resource.name);

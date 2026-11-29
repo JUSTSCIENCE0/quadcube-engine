@@ -159,22 +159,25 @@ namespace {
     }
 
     static inline bool prepare_material_output_paths(
-            const std::vector<QCE::Material>& materials,
+            const std::vector<QCE::MaterialParams>& materials,
             const std::filesystem::path& output_directory,
             std::vector<std::filesystem::path>& output_paths) {
-        if (!ensure_output_directory_exists(output_directory)) {
+        if (!ensure_output_directory_exists(output_directory))
             return false;
-        }
 
         std::set<std::string> output_names;
         output_paths.clear();
         output_paths.reserve(materials.size());
         const auto extension = "." + std::string{QCE::MATERIAL_CONTAINER};
         for (const auto& material : materials) {
+            assert(material.id.has_value());
             if (!append_resource_output_path(
-                    output_directory, material.id, extension, output_names, output_paths)) {
+                    output_directory,
+                    material.id.value(),
+                    extension,
+                    output_names,
+                    output_paths))
                 return false;
-            }
         }
         return true;
     }
