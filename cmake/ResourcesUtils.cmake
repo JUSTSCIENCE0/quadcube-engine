@@ -91,7 +91,7 @@ function(qce_add_assets target_name assets_dir is_copy)
     endif()
 endfunction()
 
-# Import a model file when its expected mesh or material output is missing.
+# Import a model file when an expected mesh, material, or texture output is missing.
 function(qce_import_model_if_missing target_name model_file mesh_file)
     if (NOT TARGET ${target_name})
         message(FATAL_ERROR "Target ${target_name} does not exist")
@@ -126,6 +126,16 @@ function(qce_import_model_if_missing target_name model_file mesh_file)
             list(APPEND import_outputs "${material_file}")
             list(APPEND import_directories "${material_directory}")
             list(APPEND importer_arguments --material-output "${material_directory}")
+        endif()
+    endif()
+
+    if (ARGC GREATER 4 AND NOT "${ARGV4}" STREQUAL "")
+        get_filename_component(texture_file "${ARGV4}" ABSOLUTE)
+        if (NOT EXISTS "${texture_file}")
+            get_filename_component(texture_directory "${texture_file}" DIRECTORY)
+            list(APPEND import_outputs "${texture_file}")
+            list(APPEND import_directories "${texture_directory}")
+            list(APPEND importer_arguments --texture-output "${texture_directory}")
         endif()
     endif()
 
