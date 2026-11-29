@@ -75,7 +75,13 @@ namespace QCE {
                     ? material.dissolve
                     : 1.0f
             };
-            loaded_material.shininess = material.shininess;
+            loaded_material.shininess =
+                std::clamp(material.shininess / 256.0f, 0.0f, 1.0f);
+            loaded_material.fresnel = float3d{
+                std::clamp(material.specular[0], 0.0f, 1.0f),
+                std::clamp(material.specular[1], 0.0f, 1.0f),
+                std::clamp(material.specular[2], 0.0f, 1.0f)
+            };
             resources.materials.push_back(std::move(loaded_material));
         }
 
