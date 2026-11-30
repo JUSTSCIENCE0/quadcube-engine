@@ -117,8 +117,8 @@ namespace QCE {
                 for (std::size_t index = 0; index < source_indices.size(); index += 3)
                     append_triangle(
                         source_indices[index],
-                        source_indices[index + 1],
-                        source_indices[index + 2]);
+                        source_indices[index + 2],
+                        source_indices[index + 1]);
                 return true;
 
             case fastgltf::PrimitiveType::TriangleStrip:
@@ -126,13 +126,13 @@ namespace QCE {
                     if (index % 2 == 0) {
                         append_triangle(
                             source_indices[index],
-                            source_indices[index + 1],
-                            source_indices[index + 2]);
+                            source_indices[index + 2],
+                            source_indices[index + 1]);
                     } else {
                         append_triangle(
                             source_indices[index + 1],
-                            source_indices[index],
-                            source_indices[index + 2]);
+                            source_indices[index + 2],
+                            source_indices[index]);
                     }
                 }
                 return true;
@@ -141,8 +141,8 @@ namespace QCE {
                 for (std::size_t index = 1; index + 1 < source_indices.size(); ++index)
                     append_triangle(
                         source_indices[0],
-                        source_indices[index],
-                        source_indices[index + 1]);
+                        source_indices[index + 1],
+                        source_indices[index]);
                 return true;
 
             default:
@@ -174,7 +174,7 @@ namespace QCE {
             asset, position_accessor, [&](fastgltf::math::fvec3 position, std::size_t index) {
                 mesh.vertices[index].position.x() = position.x();
                 mesh.vertices[index].position.y() = position.y();
-                mesh.vertices[index].position.z() = position.z();
+                mesh.vertices[index].position.z() = -position.z();
             });
 
         const auto normal_attribute = primitive.findAttribute("NORMAL");
@@ -188,7 +188,7 @@ namespace QCE {
                 asset, normal_accessor, [&](fastgltf::math::fvec3 normal, std::size_t index) {
                     mesh.vertices[index].normal.x() = normal.x();
                     mesh.vertices[index].normal.y() = normal.y();
-                    mesh.vertices[index].normal.z() = normal.z();
+                    mesh.vertices[index].normal.z() = -normal.z();
                 });
         }
 
