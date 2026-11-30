@@ -32,7 +32,7 @@ qce_import_model_if_missing(
     "${CMAKE_CURRENT_LIST_DIR}/assets/prism.glb"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/meshes/prism_glb.qcsm"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/materials/prism_material_glb.qcmd"
-    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color_atlas.ktx2"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color_atlas_numbered.ktx2"
 )
 qce_import_model_if_missing(
     ${PROJECT_NAME}

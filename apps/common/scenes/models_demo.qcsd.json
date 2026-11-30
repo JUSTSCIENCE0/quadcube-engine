@@ -68,7 +68,7 @@
             }
         },
         {
-            "name": "prism_color_atlas",
+            "name": "prism_color_atlas_numbered",
             "params": {
                 "type": "texture",
                 "texture_type": "texture_2d"
