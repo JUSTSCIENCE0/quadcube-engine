@@ -177,27 +177,30 @@ namespace QCE {
                 vertex loaded_vertex{};
 
                 const auto position_offset = obj_index.vertex_index * 3;
-                for (index_t component = 0; component < 3; ++component) {
-                    loaded_vertex.position.arr[component] = attrib.vertices[position_offset + component];
-                }
+                loaded_vertex.position.arr[0] = attrib.vertices[position_offset];
+                loaded_vertex.position.arr[1] = attrib.vertices[position_offset + 1];
+                loaded_vertex.position.arr[2] = -attrib.vertices[position_offset + 2];
 
                 if (obj_index.normal_index >= 0) {
                     const auto normal_offset = obj_index.normal_index * 3;
-                    for (index_t component = 0; component < 3; ++component) {
-                        loaded_vertex.normal.arr[component] = attrib.normals[normal_offset + component];
-                    }
+                    loaded_vertex.normal.arr[0] = attrib.normals[normal_offset];
+                    loaded_vertex.normal.arr[1] = attrib.normals[normal_offset + 1];
+                    loaded_vertex.normal.arr[2] = -attrib.normals[normal_offset + 2];
                 }
 
                 if (obj_index.texcoord_index >= 0) {
                     const auto texcoord_offset = obj_index.texcoord_index * 2;
                     loaded_vertex.texture_coordinates.x() = attrib.texcoords[texcoord_offset];
-                    loaded_vertex.texture_coordinates.y() = attrib.texcoords[texcoord_offset + 1];
+                    loaded_vertex.texture_coordinates.y() = 1.0f - attrib.texcoords[texcoord_offset + 1];
                 }
 
                 loaded_mesh.vertices.push_back(loaded_vertex);
                 vertex_map.emplace(key, vertex_index);
                 loaded_mesh.indices.push_back(static_cast<index_t>(vertex_index));
             }
+
+            for (std::size_t index = 0; index + 2 < loaded_mesh.indices.size(); index += 3)
+                std::swap(loaded_mesh.indices[index + 1], loaded_mesh.indices[index + 2]);
 
             resources.meshes.push_back(std::move(loaded_mesh));
             model_descriptions.push_back({
