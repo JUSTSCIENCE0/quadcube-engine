@@ -12,7 +12,7 @@
             }
         },
         {
-            "name": "prism",
+            "name": "prism_obj",
             "params": {
                 "type": "mesh",
                 "is_empty": false
@@ -61,7 +61,7 @@
             }
         },
         {
-            "name": "prism.bc7",
+            "name": "prism_color",
             "params": {
                 "type": "texture",
                 "texture_type": "texture_2d"
@@ -85,13 +85,10 @@
             }
         },
         {
-            "name": "prism_material",
+            "name": "prism_material_obj",
             "params": {
                 "type": "material",
-                "albedo_color": "white",
-                "fresnel": [ 0.01, 0.01, 0.01],
-                "shininess": 0.75,
-                "albedo_texture": "prism.bc7"
+                "load_from_file": true
             }
         },
         {
@@ -135,14 +132,14 @@
             "material": "plane_material"
         },
         {
-            "name": "prism",
-            "static_mesh": "prism",
+            "name": "prism_obj",
+            "static_mesh": "prism_obj",
             "transform": {
                 "rotation": [ 0.0, 0.0, 0.0, 1.0 ],
                 "position": [ -3.0, 0.0, -2.0 ],
                 "scale": [ 1.0, 1.0, 1.0 ]
             },
-            "material": "prism_material"
+            "material": "prism_material_obj"
         },
         {
             "name": "prism_glb",

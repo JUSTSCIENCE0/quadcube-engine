@@ -24,8 +24,9 @@ target_include_directories(${PROJECT_NAME}
 qce_import_model_if_missing(
     ${PROJECT_NAME}
     "${CMAKE_CURRENT_LIST_DIR}/assets/prism.obj"
-    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/meshes/prism.qcsm"
-    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/materials/prism_material.qcmd"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/meshes/prism_obj.qcsm"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/materials/prism_material_obj.qcmd"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color.ktx2"
 )
 qce_import_model_if_missing(
     ${PROJECT_NAME}
