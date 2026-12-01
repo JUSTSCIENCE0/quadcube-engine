@@ -4,15 +4,19 @@
 // License: MIT
 
 #include <qce/loaders/binary/obj.hpp>
+#include <qce/loaders/binary/texture.hpp>
 
 #include <tiny_obj_loader.h>
 
+#include <fstream>
+#include <iterator>
 #include <iostream>
 #include <limits>
 #include <map>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 namespace QCE {
     namespace {
@@ -64,7 +68,9 @@ namespace QCE {
         const auto& attrib = reader.GetAttrib();
         const auto& materials = reader.GetMaterials();
         resources.materials.reserve(materials.size());
-        for (const auto& material : materials) {
+        resources.textures.reserve(materials.size());
+        for (std::size_t material_index = 0; material_index < materials.size(); ++material_index) {
+            const auto& material = materials[material_index];
             MaterialParams loaded_material{};
             loaded_material.id = material.name;
             loaded_material.albedo_color = color_rgba{
@@ -82,6 +88,40 @@ namespace QCE {
                 std::clamp(material.specular[1], 0.0f, 1.0f),
                 std::clamp(material.specular[2], 0.0f, 1.0f)
             };
+
+            if (!material.diffuse_texname.empty()) {
+                auto texture_path = std::filesystem::path{material.diffuse_texname};
+                if (texture_path.is_relative())
+                    texture_path = path.parent_path() / texture_path;
+
+                std::ifstream texture_file(texture_path, std::ios::binary);
+                if (!texture_file) {
+                    std::cerr << "Failed to open OBJ diffuse texture: "
+                              << texture_path.string() << '\n';
+                    return ErrorCode::E_ENG_FILE_OPEN_FAILED;
+                }
+
+                const std::vector<uint8_t> image_data{
+                    std::istreambuf_iterator<char>{texture_file},
+                    std::istreambuf_iterator<char>{}
+                };
+                if (texture_file.bad()) {
+                    // TODO: use log system
+                    std::cerr << "Failed to read OBJ diffuse texture: "
+                              << texture_path.string() << '\n';
+                    return ErrorCode::E_ENG_FILE_READ_FAILED;
+                }
+
+                ImageContainer image_container{};
+                Texture2D texture{};
+                QCE_CRITICAL(import_texture(
+                    image_data.data(), image_data.size(), image_container, texture));
+
+                texture.id = texture_path.stem().string();
+                loaded_material.albedo_texture = texture.id;
+                resources.textures.push_back(std::move(texture));
+            }
+
             resources.materials.push_back(std::move(loaded_material));
         }
 
