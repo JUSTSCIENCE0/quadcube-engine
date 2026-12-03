@@ -217,6 +217,30 @@ struct ExtensionTraits<ext::TransformAnimationCompressor, T> {
 
 namespace QCE {
     template<typename S>
+    void serialize(S& s, Texture2D::MipLevel& mip) {
+        s.value4b(mip.width);
+        s.value4b(mip.height);
+        s.value4b(mip.row_pitch);
+        s.value4b(mip.slice_pitch);
+        s.container(mip.data, std::numeric_limits<size_t>::max(),
+            [](S& sb, uint8_t& value) {
+                sb.value1b(value);
+            });
+    }
+
+    template<typename S>
+    void serialize(S& s, Texture2D& texture) {
+        s.object(texture.id);
+        s.value2b(texture.format);
+        s.value4b(texture.base_width);
+        s.value4b(texture.base_height);
+        s.container(texture.mip_levels, std::numeric_limits<size_t>::max(),
+            [](S& sb, Texture2D::MipLevel& mip) {
+                sb.object(mip);
+            });
+    }
+
+    template<typename S>
     void serialize(S& s, Mesh& mesh) {
         s.object(mesh.id);
         s.container(mesh.vertices, std::numeric_limits<size_t>::max(),

@@ -6,6 +6,8 @@
 #include <gtest/gtest.h>
 
 #include <qce/loaders/binary/texture.hpp>
+#include <qce/loaders/read.hpp>
+#include <qce/loaders/write.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -179,4 +181,62 @@ TEST(TextureImportTest, RejectsEmptyTexture) {
     const auto status = QCE::save_texture_to_ktx2(texture, "unused.ktx2");
 
     EXPECT_EQ(status, QCE::ErrorCode::E_ENG_BAD_ARG);
+}
+
+TEST(TextureSerializationTest, JsonRoundTripsTextureMipData) {
+    QCE::Texture2D texture;
+    texture.id = "test_texture";
+    texture.format = QCE::TextureFormat::E_TEXFMT_BC7_UNORM_BLOCK;
+    texture.base_width = 1;
+    texture.base_height = 1;
+
+    auto& mip = texture.mip_levels.emplace_back();
+    mip.width = 1;
+    mip.height = 1;
+    mip.row_pitch = 16;
+    mip.slice_pitch = 16;
+    mip.data = { 0, 1, 127, 128, 254, 255 };
+
+    ScopedTempFile output;
+    ASSERT_EQ(QCE::write_to_json(output.path, texture), QCE::ErrorCode::SUCCESS);
+
+    QCE::Texture2D loaded_texture;
+    ASSERT_EQ(QCE::read_from_json(output.path, loaded_texture), QCE::ErrorCode::SUCCESS);
+    EXPECT_EQ(loaded_texture.id, texture.id);
+    EXPECT_EQ(loaded_texture.format, texture.format);
+    EXPECT_EQ(loaded_texture.base_width, texture.base_width);
+    EXPECT_EQ(loaded_texture.base_height, texture.base_height);
+    ASSERT_EQ(loaded_texture.mip_levels.size(), 1u);
+    EXPECT_EQ(loaded_texture.mip_levels[0].data, mip.data);
+}
+
+TEST(TextureSerializationTest, BinaryRoundTripsTextureMipData) {
+    QCE::Texture2D texture;
+    texture.id = "test_texture";
+    texture.format = QCE::TextureFormat::E_TEXFMT_BC7_UNORM_BLOCK;
+    texture.base_width = 1;
+    texture.base_height = 1;
+
+    auto& mip = texture.mip_levels.emplace_back();
+    mip.width = 1;
+    mip.height = 1;
+    mip.row_pitch = 16;
+    mip.slice_pitch = 16;
+    mip.data = { 0, 1, 127, 128, 254, 255 };
+
+    ScopedTempFile output;
+    ASSERT_EQ(QCE::write_to_binary(output.path, texture), QCE::ErrorCode::SUCCESS);
+
+    QCE::Texture2D loaded_texture;
+    ASSERT_EQ(QCE::read_from_binary(output.path, loaded_texture), QCE::ErrorCode::SUCCESS);
+    EXPECT_EQ(loaded_texture.id, texture.id);
+    EXPECT_EQ(loaded_texture.format, texture.format);
+    EXPECT_EQ(loaded_texture.base_width, texture.base_width);
+    EXPECT_EQ(loaded_texture.base_height, texture.base_height);
+    ASSERT_EQ(loaded_texture.mip_levels.size(), 1u);
+    EXPECT_EQ(loaded_texture.mip_levels[0].width, mip.width);
+    EXPECT_EQ(loaded_texture.mip_levels[0].height, mip.height);
+    EXPECT_EQ(loaded_texture.mip_levels[0].row_pitch, mip.row_pitch);
+    EXPECT_EQ(loaded_texture.mip_levels[0].slice_pitch, mip.slice_pitch);
+    EXPECT_EQ(loaded_texture.mip_levels[0].data, mip.data);
 }

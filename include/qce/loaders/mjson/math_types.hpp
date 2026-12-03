@@ -10,6 +10,26 @@
 
 namespace macrojson {
     static inline void write_to_json(
+            const char* name, uint8_t value, Document::AllocatorType& alloc, Value& root) {
+        Value jval;
+        jval.SetUint(value);
+        write_to_json(name, std::move(jval), alloc, root);
+    }
+
+    static inline MJsonErrorCode read_from_json(
+            const char* name, const Value& root, uint8_t& value) {
+        if (name && !root.HasMember(name))
+            return E_MJSON_NOT_EXISTS;
+
+        const Value& jval = name ? root[name] : root;
+        if (!jval.IsUint() || jval.GetUint() > std::numeric_limits<uint8_t>::max())
+            return E_MJSON_TYPE_MISMATCH;
+
+        value = static_cast<uint8_t>(jval.GetUint());
+        return E_MJSON_OK;
+    }
+
+    static inline void write_to_json(
             const char* name, const QCE::float2d& value, Document::AllocatorType& alloc, Value& root) {
         Value jarr(kArrayType);
 
