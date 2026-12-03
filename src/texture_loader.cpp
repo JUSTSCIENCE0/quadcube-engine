@@ -150,13 +150,61 @@ namespace QCE {
             return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
         }
 
+        Texture2D imported_texture;
+        imported_texture.format = TextureFormat::E_TEXFMT_BC7_UNORM_BLOCK;
+        imported_texture.base_width = static_cast<uint32_t>(compressed.value.m_nWidth);
+        imported_texture.base_height = static_cast<uint32_t>(compressed.value.m_nHeight);
+        imported_texture.mip_levels.reserve(static_cast<size_t>(compressed.value.m_nMipLevels));
+
+        for (CMP_INT level = 0; level < compressed.value.m_nMipLevels; ++level) {
+            CMP_MipLevel* compressed_mip = nullptr;
+            CMP_GetMipLevel(&compressed_mip, &compressed.value, level, 0);
+            if (!compressed_mip || !compressed_mip->m_pbData) {
+                // TODO: use log system
+                std::cerr << "Compressonator: Compressed mip level " << level << " is missing.\n";
+                return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
+            }
+
+            auto& imported_mip = imported_texture.mip_levels.emplace_back();
+            imported_mip.width = static_cast<uint32_t>(compressed_mip->m_nWidth);
+            imported_mip.height = static_cast<uint32_t>(compressed_mip->m_nHeight);
+            imported_mip.row_pitch = ((imported_mip.width + 3) / 4) * 16;
+            imported_mip.slice_pitch = imported_mip.row_pitch * ((imported_mip.height + 3) / 4);
+            if (compressed_mip->m_dwLinearSize < imported_mip.slice_pitch) {
+                // TODO: use log system
+                std::cerr << "Compressonator: Compressed mip level " << level
+                          << " has insufficient storage.\n";
+                return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
+            }
+            imported_mip.data.resize(imported_mip.slice_pitch);
+            std::memcpy(
+                imported_mip.data.data(),
+                compressed_mip->m_pbData,
+                imported_mip.slice_pitch);
+        }
+
+        texture = std::move(imported_texture);
+        container = detected_container;
+
+        return ErrorCode::SUCCESS;
+    }
+
+    ErrorCode save_texture_to_ktx2(const Texture2D& texture, const std::filesystem::path& file_path) {
+        if (file_path.empty() ||
+            texture.format == TextureFormat::E_TEXFMT_UNKNOWN ||
+            texture.base_width == 0 ||
+            texture.base_height == 0 ||
+            texture.mip_levels.empty() ||
+            texture.mip_levels.size() > 32)
+            return ErrorCode::E_ENG_BAD_ARG;
+
         ktxTextureCreateInfo create_info{};
-        create_info.vkFormat = static_cast<ktx_uint32_t>(TextureFormat::E_TEXFMT_BC7_UNORM_BLOCK);
-        create_info.baseWidth = static_cast<ktx_uint32_t>(compressed.value.m_nWidth);
-        create_info.baseHeight = static_cast<ktx_uint32_t>(compressed.value.m_nHeight);
+        create_info.vkFormat = static_cast<ktx_uint32_t>(texture.format);
+        create_info.baseWidth = texture.base_width;
+        create_info.baseHeight = texture.base_height;
         create_info.baseDepth = 1;
         create_info.numDimensions = 2;
-        create_info.numLevels = static_cast<ktx_uint32_t>(compressed.value.m_nMipLevels);
+        create_info.numLevels = static_cast<ktx_uint32_t>(texture.mip_levels.size());
         create_info.numLayers = 1;
         create_info.numFaces = 1;
         create_info.isArray = KTX_FALSE;
@@ -173,65 +221,34 @@ namespace QCE {
             return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
         }
 
-        Texture2D imported_texture;
-        imported_texture.format = TextureFormat::E_TEXFMT_BC7_UNORM_BLOCK;
-        imported_texture.base_width = static_cast<uint32_t>(compressed.value.m_nWidth);
-        imported_texture.base_height = static_cast<uint32_t>(compressed.value.m_nHeight);
-        imported_texture.mip_levels.reserve(static_cast<size_t>(compressed.value.m_nMipLevels));
-
-        for (CMP_INT level = 0; level < compressed.value.m_nMipLevels; ++level) {
-            CMP_MipLevel* compressed_mip = nullptr;
-            CMP_GetMipLevel(&compressed_mip, &compressed.value, level, 0);
-            if (!compressed_mip || !compressed_mip->m_pbData) {
-                // TODO: use log system
-                std::cerr << "Compressonator: Compressed mip level " << level << " is missing.\n";
-                return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
-            }
+        for (size_t level = 0; level < texture.mip_levels.size(); ++level) {
+            const auto& mip = texture.mip_levels[level];
+            const auto mip_level = static_cast<uint32_t>(level);
+            const auto expected_width = std::max(1u, texture.base_width >> mip_level);
+            const auto expected_height = std::max(1u, texture.base_height >> mip_level);
+            if (mip.width != expected_width ||
+                mip.height != expected_height ||
+                mip.slice_pitch == 0 ||
+                mip.data.size() < mip.slice_pitch)
+                return ErrorCode::E_ENG_BAD_ARG;
 
             ktx_status = ktxTexture_SetImageFromMemory(
-                ktxTexture(ktx_texture.value), static_cast<ktx_uint32_t>(level), 0, 0, compressed_mip->m_pbData,
-                static_cast<ktx_size_t>(compressed_mip->m_dwLinearSize));
+                ktxTexture(ktx_texture.value),
+                static_cast<ktx_uint32_t>(level),
+                0,
+                0,
+                mip.data.data(),
+                static_cast<ktx_size_t>(mip.slice_pitch));
             if (ktx_status != KTX_SUCCESS) {
                 // TODO: use log system
                 std::cerr << "KTX2: Failed to set mip level " << level << ": "
                           << ktxErrorString(ktx_status) << ".\n";
                 return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
             }
-
-            ktx_size_t offset = 0;
-            ktx_status = ktxTexture_GetImageOffset(
-                ktxTexture(ktx_texture.value), static_cast<ktx_uint32_t>(level), 0, 0, &offset);
-            if (ktx_status != KTX_SUCCESS) {
-                // TODO: use log system
-                std::cerr << "KTX2: Failed to get mip level " << level << " offset: "
-                          << ktxErrorString(ktx_status) << ".\n";
-                return ErrorCode::E_RM_TEXTURE_CREATE_FAILED;
-            }
-
-            auto& imported_mip = imported_texture.mip_levels.emplace_back();
-            imported_mip.width = static_cast<uint32_t>(compressed_mip->m_nWidth);
-            imported_mip.height = static_cast<uint32_t>(compressed_mip->m_nHeight);
-            imported_mip.row_pitch = ((imported_mip.width + 3) / 4) * 16;
-            imported_mip.slice_pitch = imported_mip.row_pitch * ((imported_mip.height + 3) / 4);
-            imported_mip.data = ktx_texture.value->pData + offset;
         }
 
-        imported_texture.ktx = ktx_texture.value;
-        ktx_texture.value = nullptr;
-        texture = std::move(imported_texture);
-        container = detected_container;
-
-        return ErrorCode::SUCCESS;
-    }
-
-    ErrorCode save_texture_to_ktx2(const Texture2D& texture, const std::filesystem::path& file_path) {
-        if (file_path.empty() || !texture.ktx)
-            return ErrorCode::E_ENG_BAD_ARG;
-
         const auto output_path = file_path.string();
-        const auto ktx_status = ktxTexture2_WriteToNamedFile(
-            static_cast<ktxTexture2*>(texture.ktx),
-            output_path.c_str());
+        ktx_status = ktxTexture2_WriteToNamedFile(ktx_texture.value, output_path.c_str());
         if (ktx_status == KTX_SUCCESS)
             return ErrorCode::SUCCESS;
 

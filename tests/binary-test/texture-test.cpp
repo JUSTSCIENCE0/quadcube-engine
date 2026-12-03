@@ -99,7 +99,7 @@ TEST(TextureImportTest, DecodesPngAndReturnsBc7Texture) {
     EXPECT_EQ(texture.mip_levels[0].height, 1u);
     EXPECT_EQ(texture.mip_levels[0].row_pitch, 16u);
     EXPECT_EQ(texture.mip_levels[0].slice_pitch, 16u);
-    EXPECT_NE(texture.mip_levels[0].data, nullptr);
+    EXPECT_EQ(texture.mip_levels[0].data.size(), texture.mip_levels[0].slice_pitch);
 }
 
 TEST(TextureImportTest, DecodesJpegAndGeneratesMipLevelsToSixteenPixels) {
@@ -124,7 +124,7 @@ TEST(TextureImportTest, DecodesJpegAndGeneratesMipLevelsToSixteenPixels) {
         EXPECT_EQ(mip.height, expected_heights[level]);
         EXPECT_EQ(mip.row_pitch, ((mip.width + 3) / 4) * 16);
         EXPECT_EQ(mip.slice_pitch, mip.row_pitch * ((mip.height + 3) / 4));
-        EXPECT_NE(mip.data, nullptr);
+        EXPECT_EQ(mip.data.size(), mip.slice_pitch);
     }
 }
 
@@ -134,7 +134,7 @@ TEST(TextureImportTest, PreservesOutputsWhenInputIsInvalid) {
     ASSERT_EQ(
         QCE::import_texture(PNG_IMAGE.data(), PNG_IMAGE.size(), container, texture),
         QCE::ErrorCode::SUCCESS);
-    const auto* previous_mip_data = texture.mip_levels[0].data;
+    const auto previous_mip_data = texture.mip_levels[0].data;
     const auto previous_format = texture.format;
 
     constexpr uint8_t invalid_data[] = { 0x00, 0x01, 0x02, 0x03 };
@@ -167,11 +167,14 @@ TEST(TextureImportTest, SavesTextureAsKtx2AndLoadsItBack) {
     EXPECT_EQ(loaded_texture.base_width, texture.base_width);
     EXPECT_EQ(loaded_texture.base_height, texture.base_height);
     ASSERT_EQ(loaded_texture.mip_levels.size(), texture.mip_levels.size());
-    EXPECT_EQ(loaded_texture.mip_levels[0].width, texture.mip_levels[0].width);
-    EXPECT_EQ(loaded_texture.mip_levels[0].height, texture.mip_levels[0].height);
+    for (size_t level = 0; level < texture.mip_levels.size(); ++level) {
+        EXPECT_EQ(loaded_texture.mip_levels[level].width, texture.mip_levels[level].width);
+        EXPECT_EQ(loaded_texture.mip_levels[level].height, texture.mip_levels[level].height);
+        EXPECT_EQ(loaded_texture.mip_levels[level].data, texture.mip_levels[level].data);
+    }
 }
 
-TEST(TextureImportTest, RejectsTextureWithoutKtxBacking) {
+TEST(TextureImportTest, RejectsEmptyTexture) {
     const QCE::Texture2D texture;
     const auto status = QCE::save_texture_to_ktx2(texture, "unused.ktx2");
 

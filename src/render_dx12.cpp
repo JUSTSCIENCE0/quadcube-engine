@@ -1071,7 +1071,7 @@ namespace QCE {
         subresources.reserve(texture.mip_levels.size());
         for (const auto& mip : texture.mip_levels) {
             auto& sr = subresources.emplace_back();
-            sr.pData = mip.data;
+            sr.pData = mip.data.data();
             sr.RowPitch = mip.row_pitch;
             sr.SlicePitch = mip.slice_pitch;
         }

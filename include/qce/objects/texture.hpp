@@ -34,7 +34,7 @@ namespace QCE {
         Texture2D& operator=(const Texture2D&) = delete;
         Texture2D(Texture2D&& other) noexcept;
         Texture2D& operator=(Texture2D&& other) noexcept;
-        ~Texture2D();
+        ~Texture2D() = default;
 
         std::string id{};
 
@@ -47,11 +47,9 @@ namespace QCE {
             uint32_t height = 0;
             uint32_t row_pitch = 0;
             uint32_t slice_pitch = 0;
-            void* data = nullptr;
+            std::vector<uint8_t> data;
         };
         std::vector<MipLevel> mip_levels;
-
-        void* ktx = nullptr;
     };
 
     struct TextureParams {

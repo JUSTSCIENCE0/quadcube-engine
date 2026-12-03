@@ -15,33 +15,17 @@ namespace QCE {
         format(other.format),
         base_width(other.base_width),
         base_height(other.base_height),
-        mip_levels(std::move(other.mip_levels)),
-        ktx(other.ktx) {
-        other.ktx = nullptr;
-    }
+        mip_levels(std::move(other.mip_levels)) {}
 
     Texture2D& Texture2D::operator=(Texture2D&& other) noexcept {
         if (this != &other) {
-            if (ktx) {
-                ktxTexture2_Destroy(static_cast<ktxTexture2 *>(ktx));
-                ktx = nullptr;
-            }
             id = std::move(other.id);
             format = other.format;
             base_width = other.base_width;
             base_height = other.base_height;
             mip_levels = std::move(other.mip_levels);
-            ktx = other.ktx;
-            other.ktx = nullptr;
         }
         return *this;
-    }
-
-    Texture2D::~Texture2D() {
-        if (ktx) {
-            ktxTexture2_Destroy(static_cast<ktxTexture2 *>(ktx));
-            ktx = nullptr;
-        }
     }
 
     ErrorCode texture2d_load(const std::filesystem::path& path, Texture2D& texture) {
@@ -83,10 +67,11 @@ namespace QCE {
                 ktxTexture2_Destroy(ktx_texture);
                 return ErrorCode::E_RM_TEXTURE_PARSING_FAILED;
             }
-            mip_level.data = ktx_texture->pData + offset;
+            mip_level.data.resize(mip_level.slice_pitch);
+            std::memcpy(mip_level.data.data(), ktx_texture->pData + offset, mip_level.slice_pitch);
         }
 
-        texture.ktx = ktx_texture;
+        ktxTexture2_Destroy(ktx_texture);
         return ErrorCode::SUCCESS;
     }
 
@@ -143,9 +128,10 @@ namespace QCE {
         mip_level.height = 1;
         mip_level.row_pitch = 16;
         mip_level.slice_pitch = 16;
-        mip_level.data = ktx_texture->pData + offset;
+        mip_level.data.resize(mip_level.slice_pitch);
+        std::memcpy(mip_level.data.data(), ktx_texture->pData + offset, mip_level.slice_pitch);
 
-        texture.ktx = ktx_texture;
+        ktxTexture2_Destroy(ktx_texture);
         return ErrorCode::SUCCESS;
     }
 }
