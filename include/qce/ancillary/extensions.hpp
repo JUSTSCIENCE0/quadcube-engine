@@ -6,11 +6,10 @@
 #pragma once
 
 namespace QCE {
-    static constexpr auto TEXTURE_CONTAINER = "ktx2";
-
     static constexpr auto DIRECTX12_SHADER_BYTECODE = "cso";
     static constexpr auto VULKAN_SHADER_BYTECODE    = "spv";
 
+    static constexpr auto KTX_TEXTURE_CONTAINER     = "ktx2"; // ktx texture
     static constexpr auto OBJ_MODEL_CONTAINER       = "obj";  // wavefront obj model
     static constexpr auto GLTF_MODEL_CONTAINER      = "gltf"; // glTF JSON model
     static constexpr auto GLB_MODEL_CONTAINER       = "glb";  // glTF binary model

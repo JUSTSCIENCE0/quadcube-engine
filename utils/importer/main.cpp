@@ -193,7 +193,7 @@ namespace {
         std::set<std::string> output_names;
         output_paths.clear();
         output_paths.reserve(textures.size());
-        const auto extension = "." + std::string{QCE::TEXTURE_CONTAINER};
+        const auto extension = "." + std::string{QCE::KTX_TEXTURE_CONTAINER};
         for (const auto& texture : textures) {
             if (!append_resource_output_path(
                     output_directory, texture.id, extension, output_names, output_paths)) {
