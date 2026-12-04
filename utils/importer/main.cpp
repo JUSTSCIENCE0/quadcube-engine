@@ -4,7 +4,8 @@
 // License: MIT
 
 #define CLI_CONFIGURATION \
-    CLI_REQUIRED_PROPERTY(input, SYMBOL(i), input_file, "Input OBJ, glTF, or GLB file path", \
+    CLI_REQUIRED_PROPERTY(input, SYMBOL(i), input_file, \
+        "Input OBJ, glTF, GLB, KTX2, PNG, or JPEG file path", \
         std::string, BaseValidator) \
     CLI_REQUIRED_PROPERTY(conversion, SYMBOL(c), conversion, "Output format", \
         std::string, ListValidator, "to_json", "to_bin") \
@@ -15,7 +16,7 @@
         "Output directory for binary materials; materials are not saved when omitted", \
         std::string, "", BaseValidator) \
     CLI_OPTIONAL_PROPERTY(texture-output, WO_SYMBOL, texture_output_directory, \
-        "Output directory for KTX2 textures; textures are not saved when omitted", \
+        "Output directory for textures; textures are not saved when omitted", \
         std::string, "", BaseValidator)
 
 #define CLI_ABOUT \
@@ -43,7 +44,9 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <set>
 #include <string>
@@ -331,6 +334,90 @@ static inline int import_model(
     return 0;
 }
 
+static inline int import_texture(
+        const std::filesystem::path& input_path,
+        const std::filesystem::path& texture_output_directory,
+        Conversion conversion) {
+    if (texture_output_directory.empty()) {
+        std::cerr << "An output directory for the imported texture must be specified" << std::endl;
+        return -1;
+    }
+
+    auto input_extension = input_path.extension().string();
+    std::transform(input_extension.begin(), input_extension.end(), input_extension.begin(),
+        [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
+    if (!input_extension.empty() && input_extension.front() == '.')
+        input_extension.erase(0, 1);
+
+    QCE::Texture2D texture{};
+
+    QCE::ErrorCode import_result{};
+    if (input_extension == QCE::KTX_TEXTURE_CONTAINER)
+        import_result = QCE::import_ktx2_texture(input_path, texture);
+    else if (input_extension == "png" || input_extension == "jpg" || input_extension == "jpeg") {
+        std::ifstream input_file(input_path, std::ios::binary | std::ios::ate);
+        if (!input_file.is_open()) {
+            std::cerr << "Failed to open input texture: " << input_path.string() << std::endl;
+            return -1;
+        }
+
+        const auto image_size = static_cast<std::streamoff>(input_file.tellg());
+        if (image_size < 0) {
+            std::cerr << "Failed to determine input texture size: "
+                      << input_path.string() << std::endl;
+            return -1;
+        }
+        if (image_size == 0) {
+            std::cerr << "Input texture is empty: " << input_path.string() << std::endl;
+            return -1;
+        }
+        if (image_size > std::numeric_limits<int>::max()) {
+            std::cerr << "Input texture is too large: " << input_path.string() << std::endl;
+            return -1;
+        }
+        if (!input_file.seekg(0, std::ios::beg)) {
+            std::cerr << "Failed to seek input texture: " << input_path.string() << std::endl;
+            return -1;
+        }
+
+        std::vector<uint8_t> image_data(static_cast<std::size_t>(image_size));
+        if (!input_file.read(
+                reinterpret_cast<char*>(image_data.data()),
+                static_cast<std::streamsize>(image_data.size()))) {
+            std::cerr << "Failed to read input texture: " << input_path.string() << std::endl;
+            return -1;
+        }
+
+        QCE::ImageContainer image_container{};
+        import_result = QCE::import_texture(
+            image_data.data(), image_data.size(), image_container, texture);
+    } else {
+        std::cerr << "Unsupported texture file extension: " << input_extension << std::endl;
+        return -1;
+    }
+
+    if (import_result != QCE::ErrorCode::SUCCESS) {
+        std::cerr << "Failed to import texture: " << input_path.string()
+                  << " " << QCE::describe_error(import_result) << std::endl;
+        return -1;
+    }
+
+    texture.id = input_path.stem().string();
+    std::vector<QCE::Texture2D> textures;
+    textures.emplace_back(std::move(texture));
+    std::vector<std::filesystem::path> output_paths;
+    if (!prepare_resource_output_paths(
+            textures, texture_output_directory, output_paths))
+        return -1;
+
+    const auto& output_path = output_paths.front();
+    if (!save_to_file(textures.front(), output_path, conversion))
+        return -1;
+
+    std::cout << "Wrote texture: " << output_path.string() << std::endl;
+    return 0;
+}
+
 int main(int argc, char* argv[]) {
     CU::CLIConfig cli_config{};
     if (!CU::parse_cli_args(argc, argv, &cli_config))
@@ -342,16 +429,21 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::filesystem::path input_path(cli_config.input_file);
+    const std::filesystem::path input_path(cli_config.input_file);
 
-    if (is_model_file_extension(input_path.extension().string())) {
+    if (is_model_file_extension(input_path.extension().string()))
         return import_model(
             input_path,
             cli_config.mesh_output_directory,
             cli_config.material_output_directory,
             cli_config.texture_output_directory,
             conversion);
-    }
+
+    if (is_texture_file_extension(input_path.extension().string()))
+        return import_texture(
+            input_path,
+            cli_config.texture_output_directory,
+            conversion);
 
     std::cerr << "Unsupported input file extension: "
               << input_path.extension().string() << std::endl;
