@@ -71,7 +71,7 @@ namespace QCE {
     ErrorCode ResourceManager::AddTexture(
             const std::string& texture_name
             /*TODO: TextureType texture_type = TextureType::TEXTURE_2D*/) {
-        auto file_name = m_textures_directory / (texture_name + "." + KTX_TEXTURE_CONTAINER);
+        auto file_name = m_textures_directory / texture_name;
         QCE::Texture2D texture{};
         texture.id = texture_name;
         QCE_CRITICAL(QCE::texture2d_load(file_name, texture));

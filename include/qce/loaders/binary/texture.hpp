@@ -20,5 +20,6 @@ namespace QCE {
 #undef CU_ENUMS_DESCRIPTION
 
     ErrorCode import_texture(const uint8_t* data, size_t data_size, ImageContainer& container, Texture2D& texture);
+    ErrorCode import_ktx2_texture(const std::filesystem::path& path, Texture2D& texture);
     ErrorCode save_texture_to_ktx2(const Texture2D& texture, const std::filesystem::path& file_path);
 }

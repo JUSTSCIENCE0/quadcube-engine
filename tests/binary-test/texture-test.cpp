@@ -164,7 +164,7 @@ TEST(TextureImportTest, SavesTextureAsKtx2AndLoadsItBack) {
     ASSERT_TRUE(std::filesystem::exists(output.path));
 
     QCE::Texture2D loaded_texture;
-    ASSERT_EQ(QCE::texture2d_load(output.path, loaded_texture), QCE::ErrorCode::SUCCESS);
+    ASSERT_EQ(QCE::import_ktx2_texture(output.path, loaded_texture), QCE::ErrorCode::SUCCESS);
     EXPECT_EQ(loaded_texture.format, texture.format);
     EXPECT_EQ(loaded_texture.base_width, texture.base_width);
     EXPECT_EQ(loaded_texture.base_height, texture.base_height);

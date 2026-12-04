@@ -14,6 +14,7 @@ namespace QCE {
     static constexpr auto GLTF_MODEL_CONTAINER      = "gltf"; // glTF JSON model
     static constexpr auto GLB_MODEL_CONTAINER       = "glb";  // glTF binary model
 
+    static constexpr auto TEXTURE_CONTAINER       = "qctx"; // quadcube texture
     static constexpr auto MESH_CONTAINER          = "qcsm"; // quadcube static mesh
     static constexpr auto SCENE_CONTAINER         = "qcsd"; // quadcube scene description
     static constexpr auto MATERIAL_CONTAINER      = "qcmd"; // quadcube material description
