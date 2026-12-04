@@ -44,11 +44,17 @@
 #include <cctype>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 #include <set>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
+    template<typename T> struct is_optional : std::false_type {};
+    template<typename T> struct is_optional<std::optional<T>> : std::true_type {};
+    template<typename T> inline constexpr bool is_optional_v = is_optional<std::remove_cv_t<std::remove_reference_t<T>>>::value;
+
     static inline bool ensure_output_directory_exists(const std::filesystem::path& output_directory) {
         std::error_code error;
         const auto output_path_exists = std::filesystem::exists(output_directory, error);
@@ -122,44 +128,25 @@ namespace {
             return false;
         }
 
-        std::error_code error;
-        if (std::filesystem::exists(output_path, error)) {
-            std::cerr << "Output file already exists: " << output_path.string() << std::endl;
-            return false;
-        }
-        if (error) {
-            std::cerr << "Failed to inspect output file: " << output_path.string()
-                      << " " << error.message() << std::endl;
-            return false;
-        }
-
         output_paths.push_back(std::move(output_path));
         return true;
     }
 
-    static inline bool prepare_mesh_output_paths(
-            const std::vector<QCE::Mesh>& meshes,
-            const std::filesystem::path& output_directory,
-            const std::string& extension,
-            std::vector<std::filesystem::path>& output_paths) {
-        if (!ensure_output_directory_exists(output_directory)) {
-            return false;
-        }
-
-        std::set<std::string> output_names;
-        output_paths.clear();
-        output_paths.reserve(meshes.size());
-        for (const auto& mesh : meshes) {
-            if (!append_resource_output_path(
-                    output_directory, mesh.id, extension, output_names, output_paths)) {
-                return false;
-            }
-        }
-        return true;
+    template<typename Resource>
+    std::string get_resource_extension() {
+        if constexpr (std::is_same_v<Resource, QCE::Mesh>)
+            return QCE::MESH_CONTAINER;
+        else if constexpr (std::is_same_v<Resource, QCE::MaterialParams>)
+            return QCE::MATERIAL_CONTAINER;
+        else if constexpr (std::is_same_v<Resource, QCE::Texture2D>)
+            return QCE::KTX_TEXTURE_CONTAINER;
+        else
+            static_assert(std::is_same_v<Resource, void>, "Unsupported resource type");
     }
 
-    static inline bool prepare_material_output_paths(
-            const std::vector<QCE::MaterialParams>& materials,
+    template<typename Resource>
+    bool prepare_resource_output_paths(
+            const std::vector<Resource>& resources,
             const std::filesystem::path& output_directory,
             std::vector<std::filesystem::path>& output_paths) {
         if (!ensure_output_directory_exists(output_directory))
@@ -167,39 +154,55 @@ namespace {
 
         std::set<std::string> output_names;
         output_paths.clear();
-        output_paths.reserve(materials.size());
-        const auto extension = "." + std::string{QCE::MATERIAL_CONTAINER};
-        for (const auto& material : materials) {
-            assert(material.id.has_value());
+        output_paths.reserve(resources.size());
+
+        const std::string extension = "." + get_resource_extension<Resource>();
+
+        for (const auto& resource : resources) {
+            std::string resource_id;
+            if constexpr (is_optional_v<decltype(resource.id)>) {
+                if (!resource.id.has_value()) {
+                    std::cerr << "Resource has no ID" << std::endl;
+                    return false;
+                }
+                resource_id = resource.id.value();
+            } else
+                resource_id = resource.id;
+
             if (!append_resource_output_path(
-                    output_directory,
-                    material.id.value(),
-                    extension,
-                    output_names,
-                    output_paths))
+                    output_directory, resource_id, extension, output_names, output_paths)) {
                 return false;
+            }
         }
         return true;
     }
 
-    static inline bool prepare_texture_output_paths(
-            const std::vector<QCE::Texture2D>& textures,
-            const std::filesystem::path& output_directory,
-            std::vector<std::filesystem::path>& output_paths) {
-        if (!ensure_output_directory_exists(output_directory)) {
+    template<typename T>
+    bool save_to_file(
+            const T& data,
+            const std::filesystem::path& output_path,
+            Conversion conversion) {
+        switch (conversion) {
+        case Conversion::to_json: {
+            auto path = output_path;
+            path.append(".json");
+            if (QCE::write_to_json(path, data) != QCE::ErrorCode::SUCCESS) {
+                std::cerr << "Failed to write JSON file: " << output_path.string() << std::endl;
+                return false;
+            }
+            break;
+        }
+        case Conversion::to_bin:
+            if (QCE::write_to_binary(output_path, data) != QCE::ErrorCode::SUCCESS) {
+                std::cerr << "Failed to write binary file: " << output_path.string() << std::endl;
+                return false;
+            }
+            break;
+        default:
+            std::cerr << "Unknown conversion type" << std::endl;
             return false;
         }
 
-        std::set<std::string> output_names;
-        output_paths.clear();
-        output_paths.reserve(textures.size());
-        const auto extension = "." + std::string{QCE::KTX_TEXTURE_CONTAINER};
-        for (const auto& texture : textures) {
-            if (!append_resource_output_path(
-                    output_directory, texture.id, extension, output_names, output_paths)) {
-                return false;
-            }
-        }
         return true;
     }
 
@@ -245,27 +248,29 @@ namespace {
             return -1;
         }
 
-        const auto extension = conversion == Conversion::to_json
-            ? "." + std::string{QCE::MESH_CONTAINER} + ".json"
-            : "." + std::string{QCE::MESH_CONTAINER};
         std::vector<std::filesystem::path> output_paths;
         if (!mesh_output_directory.empty() &&
-            !prepare_mesh_output_paths(
-                resources.meshes, mesh_output_directory, extension, output_paths)) {
+            !prepare_resource_output_paths(
+                resources.meshes,
+                mesh_output_directory,
+                output_paths))
             return -1;
-        }
 
         std::vector<std::filesystem::path> material_output_paths;
         if (!material_output_directory.empty() &&
-            !prepare_material_output_paths(
-                resources.materials, material_output_directory, material_output_paths)) {
+            !prepare_resource_output_paths(
+                resources.materials,
+                material_output_directory,
+                material_output_paths)) {
             return -1;
         }
 
         std::vector<std::filesystem::path> texture_output_paths;
         if (!texture_output_directory.empty() &&
-            !prepare_texture_output_paths(
-                resources.textures, texture_output_directory, texture_output_paths)) {
+            !prepare_resource_output_paths(
+                resources.textures,
+                texture_output_directory,
+                texture_output_paths)) {
             return -1;
         }
 
@@ -273,15 +278,9 @@ namespace {
             for (std::size_t mesh_index = 0; mesh_index < resources.meshes.size(); ++mesh_index) {
                 const auto& mesh = resources.meshes[mesh_index];
                 const auto& output_path = output_paths[mesh_index];
-                const auto write_result = conversion == Conversion::to_json
-                    ? QCE::write_to_json(output_path, mesh)
-                    : QCE::write_to_binary(output_path, mesh);
-                if (write_result != QCE::ErrorCode::SUCCESS) {
-                    std::cerr << "Failed to write mesh file: " << output_path.string()
-                              << " " << QCE::describe_error(write_result) << std::endl;
+                if (!save_to_file(mesh, output_path, conversion))
                     return -1;
-                }
-                std::cout << "Wrote mesh: " << output_path.string() << std::endl;
+                    std::cout << "Wrote mesh: " << output_path.string() << std::endl;
             }
         }
 
@@ -290,12 +289,8 @@ namespace {
                     material_index < resources.materials.size(); ++material_index) {
                 const auto& material = resources.materials[material_index];
                 const auto& output_path = material_output_paths[material_index];
-                const auto write_result = QCE::write_to_binary(output_path, material);
-                if (write_result != QCE::ErrorCode::SUCCESS) {
-                    std::cerr << "Failed to write material file: " << output_path.string()
-                              << " " << QCE::describe_error(write_result) << std::endl;
+                if (!save_to_file(material, output_path, conversion))
                     return -1;
-                }
                 std::cout << "Wrote material: " << output_path.string() << std::endl;
             }
         }
