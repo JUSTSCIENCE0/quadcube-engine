@@ -26,14 +26,14 @@ qce_import_model_if_missing(
     "${CMAKE_CURRENT_LIST_DIR}/assets/prism.obj"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/meshes/prism_obj.qcsm"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/materials/prism_material_obj.qcmd"
-    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color.ktx2"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color.qctx"
 )
 qce_import_model_if_missing(
     ${PROJECT_NAME}
     "${CMAKE_CURRENT_LIST_DIR}/assets/prism.glb"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/meshes/prism_glb.qcsm"
     "${CMAKE_CURRENT_LIST_DIR}/../common/assets/materials/prism_material_glb.qcmd"
-    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color_atlas_numbered.ktx2"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/prism_color_atlas_numbered.qctx"
 )
 qce_import_model_if_missing(
     ${PROJECT_NAME}

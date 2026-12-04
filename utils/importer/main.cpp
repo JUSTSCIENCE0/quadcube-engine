@@ -139,7 +139,7 @@ namespace {
         else if constexpr (std::is_same_v<Resource, QCE::MaterialParams>)
             return QCE::MATERIAL_CONTAINER;
         else if constexpr (std::is_same_v<Resource, QCE::Texture2D>)
-            return QCE::KTX_TEXTURE_CONTAINER;
+            return QCE::TEXTURE_CONTAINER;
         else
             static_assert(std::is_same_v<Resource, void>, "Unsupported resource type");
     }
@@ -185,7 +185,7 @@ namespace {
         switch (conversion) {
         case Conversion::to_json: {
             auto path = output_path;
-            path.append(".json");
+            path.concat(".json");
             if (QCE::write_to_json(path, data) != QCE::ErrorCode::SUCCESS) {
                 std::cerr << "Failed to write JSON file: " << output_path.string() << std::endl;
                 return false;
@@ -300,12 +300,8 @@ namespace {
                     texture_index < resources.textures.size(); ++texture_index) {
                 const auto& texture = resources.textures[texture_index];
                 const auto& output_path = texture_output_paths[texture_index];
-                const auto write_result = QCE::save_texture_to_ktx2(texture, output_path);
-                if (write_result != QCE::ErrorCode::SUCCESS) {
-                    std::cerr << "Failed to write texture file: " << output_path.string()
-                              << " " << QCE::describe_error(write_result) << std::endl;
+                if (!save_to_file(texture, output_path, conversion))
                     return -1;
-                }
                 std::cout << "Wrote texture: " << output_path.string() << std::endl;
             }
         }
