@@ -31,18 +31,6 @@ namespace QCE {
 
     ErrorCode import_ktx2_texture(const std::filesystem::path& path, Texture2D& texture);
 
-    ErrorCode texture2d_load(const std::filesystem::path& path, Texture2D& texture) {
-        auto full_path = path;
-        full_path.concat(std::string(".") + QCE::TEXTURE_CONTAINER);
-        auto result = read_from_file(full_path, texture);
-        if (result == ErrorCode::SUCCESS)
-            return result;
-
-        full_path.replace_extension(QCE::KTX_TEXTURE_CONTAINER);
-        std::cout << "Loading KTX2 texture: " << full_path.string() << std::endl;
-        return import_ktx2_texture(full_path, texture);
-    }
-
     ErrorCode texture2d_color(const color_rgba& color, Texture2D& texture) {
         ktxTextureCreateInfo createInfo{};
         createInfo.vkFormat = TextureFormat::E_TEXFMT_R32G32B32A32_SFLOAT;

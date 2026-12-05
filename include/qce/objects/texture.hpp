@@ -56,6 +56,5 @@ namespace QCE {
         TextureType texture_type = TextureType::E_TEXTYPE_2D;
     };
 
-    ErrorCode texture2d_load(const std::filesystem::path& path, Texture2D& texture);
     ErrorCode texture2d_color(const color_rgba& color, Texture2D& texture);
 }

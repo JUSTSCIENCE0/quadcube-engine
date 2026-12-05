@@ -37,10 +37,11 @@ namespace QCE {
     }
 
     ErrorCode ResourceManager::AddFigure(const FigureParams& params, const std::string& mesh_name) {
-        if (!mesh_name.empty()) {
-            if (Exists<Mesh>(mesh_name))
-                return ErrorCode::E_RM_RESOURCE_ALREADY_EXISTS;
-        }
+        if (mesh_name.empty())
+            return ErrorCode::E_RM_EMPTY_RESOURCE_NAME;
+
+        if (Exists<Mesh>(mesh_name))
+            return ErrorCode::E_RM_RESOURCE_ALREADY_EXISTS;
 
         auto mesh = generate_figure(params, mesh_name);
         assert(
@@ -54,6 +55,9 @@ namespace QCE {
     ErrorCode ResourceManager::AddShader(
             const std::string& shader_name,
             ShaderType shader_type) {
+        if (shader_name.empty())
+            return ErrorCode::E_RM_EMPTY_RESOURCE_NAME;
+
         Shader shader{};
         QCE_CRITICAL(
             load_shader(
@@ -71,10 +75,16 @@ namespace QCE {
     ErrorCode ResourceManager::AddTexture(
             const std::string& texture_name
             /*TODO: TextureType texture_type = TextureType::TEXTURE_2D*/) {
-        auto file_name = m_textures_directory / texture_name;
+        if (texture_name.empty())
+            return ErrorCode::E_RM_EMPTY_RESOURCE_NAME;
+
+        const auto file_name = m_textures_directory / (texture_name + "." + TEXTURE_CONTAINER);
+
         QCE::Texture2D texture{};
-        texture.id = texture_name;
-        QCE_CRITICAL(QCE::texture2d_load(file_name, texture));
+        QCE_CRITICAL(read_from_file(file_name, texture));
+
+        if (texture.id != texture_name)
+            return ErrorCode::E_RM_WRONG_RESOURCE_NAME;
 
         return Add(std::move(texture));
     }
