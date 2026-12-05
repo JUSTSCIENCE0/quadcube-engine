@@ -3,8 +3,8 @@
 //
 // License: MIT
 
-#include <qce/loaders/binary/obj.hpp>
-#include <qce/loaders/binary/texture.hpp>
+#include <qce/importers/obj.hpp>
+#include <qce/importers/texture.hpp>
 
 #include <tiny_obj_loader.h>
 

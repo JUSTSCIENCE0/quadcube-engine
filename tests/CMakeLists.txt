@@ -33,3 +33,7 @@ endif()
 add_subdirectory(math-test)
 add_subdirectory(ecs-test)
 add_subdirectory(binary-test)
+
+if (BUILD_QCE_UTILS)
+    add_subdirectory(import-test)
+endif(BUILD_QCE_UTILS)

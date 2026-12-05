@@ -13,7 +13,7 @@ add_executable(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-        quadcube-engine
+        qce-sdk-core
 )
 
 set_property(TARGET ${PROJECT_NAME} PROPERTY FOLDER "utils")

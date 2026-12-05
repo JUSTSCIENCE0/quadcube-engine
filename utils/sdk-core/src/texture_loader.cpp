@@ -3,7 +3,7 @@
 //
 // License: MIT
 
-#include <qce/loaders/binary/texture.hpp>
+#include <qce/importers/texture.hpp>
 #include <stb_image.h>
 
 #include <compressonator.h>

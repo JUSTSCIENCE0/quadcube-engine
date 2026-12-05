@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include <qce/loaders/binary/gltf.hpp>
+#include <qce/importers/gltf.hpp>
 
 #include <chrono>
 #include <cstdint>

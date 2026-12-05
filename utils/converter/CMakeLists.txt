@@ -13,7 +13,7 @@ add_executable(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-        quadcube-engine
+        qce-sdk-core
 )
 
 target_include_directories(${PROJECT_NAME}

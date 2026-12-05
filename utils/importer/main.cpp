@@ -28,9 +28,9 @@
 
 #include <qce/ancillary/extensions.hpp>
 #include <qce/ancillary/error_codes.hpp>
-#include <qce/loaders/binary/gltf.hpp>
-#include <qce/loaders/binary/obj.hpp>
-#include <qce/loaders/binary/texture.hpp>
+#include <qce/importers/gltf.hpp>
+#include <qce/importers/obj.hpp>
+#include <qce/importers/texture.hpp>
 #include <qce/loaders/write.hpp>
 
 #define CU_ENUMS_DESCRIPTION \

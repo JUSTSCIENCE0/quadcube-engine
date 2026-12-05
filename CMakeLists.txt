@@ -7,14 +7,21 @@ cmake_minimum_required(VERSION 3.22)
 
 project(quadcube-engine LANGUAGES C CXX)
 
+option(BUILD_QCE_UTILS         "Build quadcube-engine utils" ON)
+option(BUILD_QCE_APPS          "Build example applications"  ON)
+option(BUILD_QCE_TEST          "Build tests" ON)
+
 if (NOT PROJECT_IS_TOP_LEVEL)
-    message(STATUS "quadcube-engine: applications and tests are disabled in submodule")
+    message(STATUS "quadcube-engine: utils, applications and tests are disabled in submodule")
+    set(BUILD_QCE_UTILS OFF)
     set(BUILD_QCE_APPS OFF)
     set(BUILD_QCE_TEST OFF)
 endif()
 
-option(BUILD_QCE_APPS          "Build example applications" ON)
-option(BUILD_QCE_TEST          "Build tests" ON)
+if (BUILD_QCE_APPS AND NOT BUILD_QCE_UTILS)
+    message(WARNING "quadcube-engine: utils are required for applications, enabling BUILD_QCE_UTILS")
+    set(BUILD_QCE_UTILS ON)
+endif()
 
 if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
     add_compile_options(
@@ -71,47 +78,6 @@ if (NOT TARGET bitsery)
 endif()
 set_property(TARGET bitsery PROPERTY FOLDER "externals")
 
-if (NOT TARGET tinyobjloader)
-    FetchContent_Declare(
-        tinyobjloader
-        GIT_REPOSITORY https://github.com/tinyobjloader/tinyobjloader.git
-        GIT_TAG        45636bdcef1a4fec140346b90c0b50bf0bc3e23b # release 2026-06-19
-    )
-    set(TINYOBJLOADER_BUILD_C_LIBRARY OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(tinyobjloader)
-endif()
-set_property(TARGET tinyobjloader PROPERTY FOLDER "externals")
-if (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-    target_compile_options(tinyobjloader PRIVATE /wd4456)
-elseif ((CMAKE_CXX_COMPILER_ID MATCHES "GNU") OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
-    target_compile_options(tinyobjloader PRIVATE -Wno-shadow)
-endif()
-
-if (NOT TARGET fastgltf)
-    FetchContent_Declare(
-        fastgltf
-        GIT_REPOSITORY https://github.com/spnda/fastgltf.git
-        GIT_TAG        87cfbceeeda127ccc9092694279437b700046119 # v1.0.1
-    )
-    set(FASTGLTF_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(fastgltf)
-endif()
-set_property(TARGET fastgltf PROPERTY FOLDER "externals")
-if (MSVC)
-    target_compile_options(fastgltf PRIVATE /wd4456 /wd4458)
-    if (TARGET fastgltf_simdutf)
-        target_compile_options(fastgltf_simdutf PRIVATE /wd4310 /wd4702)
-    endif()
-endif()
-
-if (NOT TARGET stb)
-    include(cmake/AddSTB.cmake)
-endif()
-
-include(cmake/FindCompressionator.cmake)
-
-find_package(ktx REQUIRED)
-
 # generate mjson headers from configs_description.h
 macrojson_generate_header_cu_ex(
     qce/loaders/mjson/description_hub.hpp
@@ -148,19 +114,10 @@ set(QCE_BINARY_SERIALIZATION_HDRS
     include/qce/loaders/binary/compression.hpp
     include/qce/loaders/binary/components.hpp
     include/qce/loaders/binary/system_configs.hpp
-
-    include/qce/loaders/binary/obj.hpp
-    include/qce/loaders/binary/gltf.hpp
-    include/qce/loaders/binary/texture.hpp
 )
 
 set(QCE_BINARY_SERIALIZATION_IMPL
     src/binary_compression.cpp
-    src/obj_loader.cpp
-    src/gltf_loader.cpp
-    src/texture_loader.cpp
-
-    src/stb_image.cpp
 )
 
 set(QCE_OBJECTS_HDRS
@@ -408,12 +365,7 @@ target_include_directories(${PROJECT_NAME}
 target_link_libraries(${PROJECT_NAME}
     PUBLIC
         common-utils
-        KTX::ktx
-        Compressonator
         bitsery
-        tinyobjloader
-        fastgltf::fastgltf
-        stb
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
@@ -446,7 +398,9 @@ include(cmake/SceneUtils.cmake)
 
 set_property(TARGET ${PROJECT_NAME} PROPERTY INCLUDE_DIR_POSTFIX "qce")
 
-add_subdirectory(utils)
+if (BUILD_QCE_UTILS)
+    add_subdirectory(utils)
+endif(BUILD_QCE_UTILS)
 
 if (BUILD_QCE_APPS)
     add_subdirectory(apps)

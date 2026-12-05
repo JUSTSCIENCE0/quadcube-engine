@@ -3,8 +3,8 @@
 //
 // License: MIT
 
-#include <qce/loaders/binary/gltf.hpp>
-#include <qce/loaders/binary/texture.hpp>
+#include <qce/importers/gltf.hpp>
+#include <qce/importers/texture.hpp>
 
 #include <fastgltf/core.hpp>
 #include <fastgltf/tools.hpp>

@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include <qce/loaders/binary/texture.hpp>
+#include <qce/importers/texture.hpp>
 #include <qce/loaders/read.hpp>
 #include <qce/loaders/write.hpp>
 
