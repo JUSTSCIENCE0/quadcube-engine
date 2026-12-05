@@ -155,3 +155,39 @@ function(qce_import_model target_name model_file mesh_file)
         add_dependencies(${target_name} ${import_target_name})
     endif()
 endfunction()
+
+# Import a texture file when the expected texture output is missing.
+function(qce_import_texture target_name texture_source texture_file)
+    if (NOT TARGET ${target_name})
+        message(FATAL_ERROR "Target ${target_name} does not exist")
+    endif()
+    if (NOT TARGET qce-importer)
+        message(FATAL_ERROR "Target qce-importer does not exist")
+    endif()
+    if (NOT EXISTS "${texture_source}")
+        message(FATAL_ERROR "Texture file ${texture_source} does not exist")
+    endif()
+
+    add_dependencies(${target_name} qce-importer)
+
+    get_filename_component(texture_file "${texture_file}" ABSOLUTE)
+    if (NOT EXISTS "${texture_file}")
+        get_filename_component(texture_directory "${texture_file}" DIRECTORY)
+        get_filename_component(texture_name "${texture_file}" NAME_WE)
+        set(import_target_name "${target_name}-${texture_name}-import")
+
+        add_custom_command(
+            OUTPUT "${texture_file}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${texture_directory}"
+            COMMAND $<TARGET_FILE:qce-importer>
+                    --input "${texture_source}"
+                    --conversion to_bin
+                    --texture-output "${texture_directory}"
+            COMMENT "Importing ${texture_source}"
+            VERBATIM
+        )
+        add_custom_target(${import_target_name} DEPENDS "${texture_file}")
+        add_dependencies(${import_target_name} qce-importer)
+        add_dependencies(${target_name} ${import_target_name})
+    endif()
+endfunction()

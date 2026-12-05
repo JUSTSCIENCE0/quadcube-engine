@@ -33,6 +33,17 @@ target_include_directories(${PROJECT_NAME}
         ${CMAKE_CURRENT_LIST_DIR}
 )
 
+qce_import_texture(
+    ${PROJECT_NAME}
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/edges.bc7.ktx2"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/edges.bc7.qctx"
+)
+qce_import_texture(
+    ${PROJECT_NAME}
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/squares.bc7.ktx2"
+    "${CMAKE_CURRENT_LIST_DIR}/../common/assets/textures/squares.bc7.qctx"
+)
+
 qce_create_resources_directory(${PROJECT_NAME})
 set(SHADERS_QCE
     simple_vs
