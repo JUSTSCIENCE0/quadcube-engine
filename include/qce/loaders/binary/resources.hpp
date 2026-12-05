@@ -222,10 +222,7 @@ namespace QCE {
         s.value4b(mip.height);
         s.value4b(mip.row_pitch);
         s.value4b(mip.slice_pitch);
-        s.container(mip.data, std::numeric_limits<size_t>::max(),
-            [](S& sb, uint8_t& value) {
-                sb.value1b(value);
-            });
+        s.container1b(mip.data, std::numeric_limits<size_t>::max());
     }
 
     template<typename S>
@@ -247,18 +244,12 @@ namespace QCE {
             [](S& sb, vertex& value) {
                 sb.object(value);
             });
-        s.container(mesh.indices, std::numeric_limits<size_t>::max(),
-            [](S& sb, index_t& value) {
-                if constexpr (sizeof(index_t) == 1) {
-                    sb.value1b(value);
-                }
-                else if constexpr (sizeof(index_t) == 2) {
-                    sb.value2b(value);
-                }
-                else {
-                    sb.value4b(value);
-                }
-            });
+        if constexpr (sizeof(index_t) == 1)
+            s.container1b(mesh.indices, std::numeric_limits<size_t>::max());
+        else if constexpr (sizeof(index_t) == 2)
+            s.container2b(mesh.indices, std::numeric_limits<size_t>::max());
+        else
+            s.container4b(mesh.indices, std::numeric_limits<size_t>::max());
     }
 
     template<typename S>
