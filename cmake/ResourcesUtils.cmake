@@ -92,7 +92,7 @@ function(qce_add_assets target_name assets_dir is_copy)
 endfunction()
 
 # Import a model file when an expected mesh, material, or texture output is missing.
-function(qce_import_model_if_missing target_name model_file mesh_file)
+function(qce_import_model target_name model_file mesh_file)
     if (NOT TARGET ${target_name})
         message(FATAL_ERROR "Target ${target_name} does not exist")
     endif()
